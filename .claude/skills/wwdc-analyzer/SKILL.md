@@ -6,16 +6,26 @@ description: >
   Also trigger when the user says things like "analyze this WWDC session", "summarize this Apple video",
   "give me the Swift code from this session", or pastes a developer.apple.com video link.
   This skill fetches the session transcript/content, produces a structured summary and Swift code snippets,
-  saves the note to the ~/wwdc-notes repo under <year>/<topic>/, and pushes to GitHub automatically.
+  saves the note under <year>/<topic>/ in this repo, and pushes to GitHub automatically.
 ---
 
 # WWDC Session Analyzer
 
-Fetches a WWDC session page, extracts the content, produces a structured markdown note, saves it to `~/wwdc-notes/<year>/<topic>/`, commits, and pushes to GitHub.
+Fetches a WWDC session page, extracts the content, produces a structured markdown note, saves it to `<repo-root>/<year>/<topic>/`, commits, and pushes to GitHub.
 
 ---
 
-## Step 1 — Fetch the session page
+## Step 1 — Locate the repo root
+
+Run:
+```bash
+git rev-parse --show-toplevel
+```
+Use the output as `<repo-root>` for all file paths in the steps below.
+
+---
+
+## Step 2 — Fetch the session page
 
 Use `web_fetch` on the URL provided by the user. WWDC session pages are at:
 `https://developer.apple.com/videos/play/wwdc<year>/<session-id>/`
@@ -32,7 +42,7 @@ or look for a `data-transcript` attribute or a `<script>` tag with transcript da
 
 ---
 
-## Step 2 — Analyze the content
+## Step 3 — Analyze the content
 
 From the fetched content, extract and structure:
 
@@ -55,7 +65,7 @@ Aim for 3–7 snippets depending on how code-heavy the session is. If the sessio
 
 ---
 
-## Step 3 — Determine topic folder
+## Step 4 — Determine topic folder
 
 Infer the single best-matching topic from this list (use the exact casing below):
 
@@ -65,14 +75,19 @@ If a session spans multiple topics, pick the primary one.
 
 ---
 
-## Step 4 — Save the file
+## Step 5 — Save the file
 
 Save the note to:
 ```
-~/wwdc-notes/<year>/<topic>/<kebab-case-session-title>.md
+<repo-root>/<year>/<topic>/<kebab-case-session-title>.md
 ```
 
-Example: `~/wwdc-notes/2025/SwiftUI/whats-new-in-swiftui.md`
+Example: `<repo-root>/2025/SwiftUI/whats-new-in-swiftui.md`
+
+Create directories if needed:
+```bash
+mkdir -p "<repo-root>/<year>/<topic>"
+```
 
 Use this structure for the file content:
 
@@ -122,12 +137,12 @@ Use this structure for the file content:
 
 ---
 
-## Step 5 — Commit and push
+## Step 6 — Commit and push
 
 After saving the file, run these shell commands in sequence:
 
 ```bash
-cd ~/wwdc-notes
+cd <repo-root>
 git add "<year>/<topic>/<filename>.md"
 git commit -m "Add WWDC<year> - <Session Title>"
 git push
@@ -141,9 +156,9 @@ or create the repo manually on GitHub and run `git remote add origin <url> && gi
 
 ---
 
-## Step 6 — Confirm to the user
+## Step 7 — Confirm to the user
 
-Give a **2–3 sentence conversational summary** in chat: what the session covers, the single most useful takeaway, and confirm the note was pushed to GitHub with the file path.
+Give a **2–3 sentence conversational summary** in chat: what the session covers, the single most useful takeaway, and confirm the note was pushed to GitHub with the relative file path.
 
 ---
 
@@ -153,4 +168,3 @@ Give a **2–3 sentence conversational summary** in chat: what the session cover
 - If no Swift code is present (e.g. a design/UX session), skip the snippets section and note this in the file.
 - If the URL 404s or redirects, tell the user and ask them to double-check the link.
 - Always use the session's actual year for Swift syntax assumptions.
-- Create the year and topic directories if they don't exist (`mkdir -p`).
